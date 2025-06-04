@@ -3,6 +3,7 @@ from bs4 import BeautifulSoup
 from config.logger import setup_logging
 from plugins_func.register import register_function, ToolType, ActionResponse, Action
 from core.utils.util import get_ip_info
+from core.i18n import get_text, load_translations
 
 TAG = __name__
 logger = setup_logging()
@@ -123,7 +124,7 @@ def parse_weather_info(soup):
 
     current_abstract = soup.select_one(".c-city-weather-current .current-abstract")
     current_abstract = (
-        current_abstract.get_text(strip=True) if current_abstract else "未知"
+        current_abstract.get_text(strip=True) if current_abstract else get_text("WEATHER_CONDITION_UNKNOWN")
     )
 
     current_basic = {}
@@ -138,10 +139,12 @@ def parse_weather_info(soup):
     temps_list = []
     for row in soup.select(".city-forecast-tabs__row")[:7]:  # 取前7天的数据
         date = row.select_one(".date-bg .date").get_text(strip=True)
-        weather_code = (
+        weather_code_val = (
             row.select_one(".date-bg .icon")["src"].split("/")[-1].split(".")[0]
         )
-        weather = WEATHER_CODE_MAP.get(weather_code, "未知")
+        load_translations() # Ensure translations are fresh
+        weather_codes_dict = get_text("WEATHER_CODES")
+        weather = weather_codes_dict.get(weather_code_val, get_text("WEATHER_CONDITION_UNKNOWN"))
         temps = [span.get_text(strip=True) for span in row.select(".tmp-cont .temp")]
         high_temp, low_temp = (temps[0], temps[-1]) if len(temps) >= 2 else (None, None)
         temps_list.append((date, weather, high_temp, low_temp))
@@ -168,28 +171,28 @@ def get_weather(conn, location: str = None, lang: str = "zh_CN"):
     city_info = fetch_city_info(location, api_key, api_host)
     if not city_info:
         return ActionResponse(
-            Action.REQLLM, f"未找到相关的城市: {location}，请确认地点是否正确", None
+            Action.REQLLM, get_text("WEATHER_LOCATION_NOT_FOUND", location=location), None
         )
     soup = fetch_weather_page(city_info["fxLink"])
     if not soup:
-        return ActionResponse(Action.REQLLM, None, "请求失败")
+        return ActionResponse(Action.REQLLM, None, get_text("WEATHER_REQUEST_FAILED"))
     city_name, current_abstract, current_basic, temps_list = parse_weather_info(soup)
 
-    weather_report = f"您查询的位置是：{city_name}\n\n当前天气: {current_abstract}\n"
+    weather_report = get_text("WEATHER_REPORT_INTRO", city_name=city_name, current_abstract=current_abstract)
 
     # 添加有效的当前天气参数
     if current_basic:
-        weather_report += "详细参数：\n"
+        weather_report += get_text("WEATHER_REPORT_DETAILS_HEADER")
         for key, value in current_basic.items():
             if value != "0":  # 过滤无效值
-                weather_report += f"  · {key}: {value}\n"
+                weather_report += get_text("WEATHER_REPORT_PARAM_ITEM", key=key, value=value)
 
     # 添加7天预报
-    weather_report += "\n未来7天预报：\n"
+    weather_report += get_text("WEATHER_REPORT_FORECAST_HEADER")
     for date, weather, high, low in temps_list:
-        weather_report += f"{date}: {weather}，气温 {low}~{high}\n"
+        weather_report += get_text("WEATHER_REPORT_FORECAST_ITEM", date=date, weather=weather, low_temp=low, high_temp=high)
 
     # 提示语
-    weather_report += "\n（如需某一天的具体天气，请告诉我日期）"
+    weather_report += get_text("WEATHER_REPORT_PROMPT_SPECIFIC_DAY")
 
     return ActionResponse(Action.REQLLM, weather_report, None)

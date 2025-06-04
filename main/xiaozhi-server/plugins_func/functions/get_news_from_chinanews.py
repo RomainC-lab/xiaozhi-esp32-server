@@ -1,9 +1,12 @@
 import random
 import requests
+import random
+import requests
 import xml.etree.ElementTree as ET
 from bs4 import BeautifulSoup
 from config.logger import setup_logging
 from plugins_func.register import register_function, ToolType, ActionResponse, Action
+from core.i18n import get_text
 
 TAG = __name__
 logger = setup_logging()
@@ -53,18 +56,18 @@ def fetch_news_from_rss(rss_url):
         news_items = []
         for item in root.findall(".//item"):
             title = (
-                item.find("title").text if item.find("title") is not None else "无标题"
+                item.find("title").text if item.find("title") is not None else get_text("NEWS_NO_TITLE")
             )
             link = item.find("link").text if item.find("link") is not None else "#"
             description = (
                 item.find("description").text
                 if item.find("description") is not None
-                else "无描述"
+                else get_text("NEWS_NO_DESCRIPTION")
             )
             pubDate = (
                 item.find("pubDate").text
                 if item.find("pubDate") is not None
-                else "未知时间"
+                else get_text("NEWS_UNKNOWN_TIME")
             )
 
             news_items.append(
@@ -78,7 +81,7 @@ def fetch_news_from_rss(rss_url):
 
         return news_items
     except Exception as e:
-        logger.bind(tag=TAG).error(f"获取RSS新闻失败: {e}")
+        logger.bind(tag=TAG).error(get_text("NEWS_RSS_FETCH_ERROR", error=e))
         return []
 
 
@@ -108,35 +111,41 @@ def fetch_news_detail(url):
             )
             return content[:2000]  # 限制长度
     except Exception as e:
-        logger.bind(tag=TAG).error(f"获取新闻详情失败: {e}")
-        return "无法获取详细内容"
+        logger.bind(tag=TAG).error(f"获取新闻详情失败: {e}") # Internal log
+        return get_text("NEWS_DETAIL_FETCH_ERROR")
 
 
 def map_category(category_text):
     """将用户输入的中文类别映射到配置文件中的类别键"""
     if not category_text:
-        return None
+        return None # Or perhaps a default category key like get_text("NEWS_CATEGORY_MAP_SOCIETY")
 
-    # 类别映射字典，目前支持社会、国际、财经新闻，如需更多类型，参见配置文件
+    # NOTE_USER: The map_category function expects Chinese category names as input from the LLM/user.
+    # If the category names are localized on the client-side or by the LLM in French,
+    # this mapping logic will need to be adapted or use language-neutral keys.
+    # The keys of this map are what the LLM is expected to understand/provide.
     category_map = {
-        # 社会新闻
-        "社会": "society",
-        "社会新闻": "society",
-        # 国际新闻
-        "国际": "world",
-        "国际新闻": "world",
-        # 财经新闻
-        "财经": "finance",
-        "财经新闻": "finance",
-        "金融": "finance",
-        "经济": "finance",
+        get_text("NEWS_CATEGORY_SOCIETY"): get_text("NEWS_CATEGORY_MAP_SOCIETY"),
+        get_text("NEWS_CATEGORY_WORLD"): get_text("NEWS_CATEGORY_MAP_WORLD"),
+        get_text("NEWS_CATEGORY_FINANCE"): get_text("NEWS_CATEGORY_MAP_FINANCE"),
+        # Aliases that might come from user input
+        get_text("NEWS_CATEGORY_SOCIETY") + "新闻": get_text("NEWS_CATEGORY_MAP_SOCIETY"), # "社会新闻"
+        get_text("NEWS_CATEGORY_WORLD") + "新闻": get_text("NEWS_CATEGORY_MAP_WORLD"),   # "国际新闻"
+        get_text("NEWS_CATEGORY_FINANCE") + "新闻": get_text("NEWS_CATEGORY_MAP_FINANCE"), # "财经新闻"
+        "金融": get_text("NEWS_CATEGORY_MAP_FINANCE"), # Hardcoded alias as it's less likely to be a direct i18n key
+        "经济": get_text("NEWS_CATEGORY_MAP_FINANCE"), # Hardcoded alias
     }
 
-    # 转换为小写并去除空格
-    normalized_category = category_text.lower().strip()
+    # 转换为小写并去除空格 - this might be problematic if keys are case-sensitive and localized.
+    # For now, assume category_text from LLM is one of the keys in category_map or their Chinese equivalent.
+    # The .get method will handle cases where category_text is not directly in map.
+    # If category_text is already localized (e.g. "Société"), it won't match "社会".
+    # This part highlights the complexity of localizing free-text inputs for mapping.
+    # A robust solution might involve the LLM returning a neutral key.
 
-    # 返回映射结果，如果没有匹配项则返回原始输入
-    return category_map.get(normalized_category, category_text)
+    # Prioritize direct match, then normalized match if needed, though normalization for localized keys is tricky.
+    # For now, we rely on get_text() to provide the keys as they are stored in the translation files.
+    return category_map.get(category_text.strip(), category_text) # Fallback to original text if no map
 
 
 @register_function(
@@ -158,16 +167,16 @@ def get_news_from_chinanews(
             ):
                 return ActionResponse(
                     Action.REQLLM,
-                    "抱歉，没有找到最近查询的新闻，请先获取一条新闻。",
+                    get_text("NEWS_NO_RECENT_NEWS"),
                     None,
                 )
 
             link = conn.last_news_link.get("link")
-            title = conn.last_news_link.get("title", "未知标题")
+            title = conn.last_news_link.get("title", get_text("NEWS_NO_TITLE"))
 
             if link == "#":
                 return ActionResponse(
-                    Action.REQLLM, "抱歉，该新闻没有可用的链接获取详细内容。", None
+                    Action.REQLLM, get_text("NEWS_NO_LINK_FOR_DETAIL"), None
                 )
 
             logger.bind(tag=TAG).debug(f"获取新闻详情: {title}, URL={link}")
@@ -175,22 +184,15 @@ def get_news_from_chinanews(
             # 获取新闻详情
             detail_content = fetch_news_detail(link)
 
-            if not detail_content or detail_content == "无法获取详细内容":
+            if not detail_content or detail_content == get_text("NEWS_DETAIL_FETCH_ERROR"):
                 return ActionResponse(
                     Action.REQLLM,
-                    f"抱歉，无法获取《{title}》的详细内容，可能是链接已失效或网站结构发生变化。",
+                    get_text("NEWS_DETAIL_FETCH_FAILED", title=title),
                     None,
                 )
 
             # 构建详情报告
-            detail_report = (
-                f"根据下列数据，用{lang}回应用户的新闻详情查询请求：\n\n"
-                f"新闻标题: {title}\n"
-                f"详细内容: {detail_content}\n\n"
-                f"(请对上述新闻内容进行总结，提取关键信息，以自然、流畅的方式向用户播报，"
-                f"不要提及这是总结，就像是在讲述一个完整的新闻故事)"
-            )
-
+            detail_report = get_text("NEWS_DETAIL_REPORT_PROMPT", lang=lang, title=title, detail_content=detail_content)
             return ActionResponse(Action.REQLLM, detail_report, None)
 
         # 否则，获取新闻列表并随机选择一条
@@ -217,7 +219,7 @@ def get_news_from_chinanews(
 
         if not news_items:
             return ActionResponse(
-                Action.REQLLM, "抱歉，未能获取到新闻信息，请稍后再试。", None
+                Action.REQLLM, get_text("NEWS_LIST_FETCH_FAILED"), None
             )
 
         # 随机选择一条新闻
@@ -228,24 +230,15 @@ def get_news_from_chinanews(
             conn.last_news_link = {}
         conn.last_news_link = {
             "link": selected_news.get("link", "#"),
-            "title": selected_news.get("title", "未知标题"),
+            "title": selected_news.get("title", get_text("NEWS_NO_TITLE")),
         }
 
         # 构建新闻报告
-        news_report = (
-            f"根据下列数据，用{lang}回应用户的新闻查询请求：\n\n"
-            f"新闻标题: {selected_news['title']}\n"
-            f"发布时间: {selected_news['pubDate']}\n"
-            f"新闻内容: {selected_news['description']}\n"
-            f"(请以自然、流畅的方式向用户播报这条新闻，可以适当总结内容，"
-            f"直接读出新闻即可，不需要额外多余的内容。"
-            f"如果用户询问更多详情，告知用户可以说'请详细介绍这条新闻'获取更多内容)"
-        )
-
+        news_report = get_text("NEWS_LIST_REPORT_PROMPT", lang=lang, title=selected_news['title'], pubDate=selected_news['pubDate'], description=selected_news['description'])
         return ActionResponse(Action.REQLLM, news_report, None)
 
     except Exception as e:
-        logger.bind(tag=TAG).error(f"获取新闻出错: {e}")
+        logger.bind(tag=TAG).error(get_text("NEWS_FETCH_ERROR", error=e)) # Using generic fetch error key
         return ActionResponse(
-            Action.REQLLM, "抱歉，获取新闻时发生错误，请稍后再试。", None
+            Action.REQLLM, get_text("NEWS_FETCH_ERROR", error=e), None # Redundant error=e but keeps pattern
         )

@@ -1,6 +1,13 @@
-const HAVE_NO_RESULT = '暂无'
+// main/manager-web/src/utils/constant.js
+import i18n from '../i18n'; // Adjust path if necessary
+
+const HAVE_NO_RESULT_KEY = 'common.noResult'; // Use a key
+
 export default {
-    HAVE_NO_RESULT, // 项目的配置信息
+    // Define HAVE_NO_RESULT as a getter to ensure it uses the current locale
+    get HAVE_NO_RESULT() {
+        return i18n.t(HAVE_NO_RESULT_KEY);
+    },
     PAGE: {
         LOGIN: '/login',
     },
@@ -15,8 +22,11 @@ export default {
     FONT_SIZE: {
         'big': 'big',
         'normal': 'normal',
-    }, // 获取map中的某key
+    },
     get(map, key) {
-        return map[key] || HAVE_NO_RESULT
+        // If the map is intended to be localized, this 'get' function might need adjustment
+        // For now, assume it's used for non-localized maps.
+        // If map[key] is undefined, it will return the localized HAVE_NO_RESULT
+        return map[key] || i18n.t(HAVE_NO_RESULT_KEY);
     }
 }

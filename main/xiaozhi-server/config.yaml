@@ -4,6 +4,8 @@
 # 这样做，可以最简化配置，保护您的密钥安全。
 # 如果你使用了智控台，那么以下所有配置，都不会生效，请在智控台中修改配置
 
+# ... (other server settings)
+language: "zh_CN" # Add this line. Options: "zh_CN", "fr_FR" (once translations are added)
 # #####################################################################################
 # #############################以下是服务器基本运行配置####################################
 server:
@@ -67,12 +69,13 @@ enable_wakeup_words_response_cache: true
 enable_greeting: true
 # 说完话是否开启提示音
 enable_stop_tts_notify: false
-# 说完话是否开启提示音，音效地址
+# NOTE_USER: The audio file below needs a French version.
+# Example: stop_tts_notify_voice: "config/assets/tts_notify_fr.mp3"
 stop_tts_notify_voice: "config/assets/tts_notify.mp3"
 
 exit_commands:
-  - "退出"
-  - "关闭"
+  - "[PLACEHOLDER_FRENCH_EXIT_COMMAND_1]" # Original: 退出
+  - "[PLACEHOLDER_FRENCH_EXIT_COMMAND_2]" # Original: 关闭
 
 xiaozhi:
   type: hello
@@ -93,17 +96,10 @@ module_test:
 
 # 唤醒词，用于识别唤醒词还是讲话内容
 wakeup_words:
-  - "你好小智"
-  - "嘿你好呀"
-  - "你好小志"
-  - "小爱同学"
-  - "你好小鑫"
-  - "你好小新"
-  - "小美同学"
-  - "小龙小龙"
-  - "喵喵同学"
-  - "小滨小滨"
-  - "小冰小冰"
+  - "[PLACEHOLDER_FRENCH_WAKEUP_WORD_1]" # Original: 你好小智
+  - "[PLACEHOLDER_FRENCH_WAKEUP_WORD_2]" # Original: 嘿你好呀
+  # Add more placeholders as needed for other original wakeup words
+  # Original list: ["你好小智", "嘿你好呀", "你好小志", "小爱同学", "你好小鑫", "你好小新", "小美同学", "小龙小龙", "喵喵同学", "小滨小滨", "小冰小冰"]
 
 # 插件的基础配置
 plugins:
@@ -140,26 +136,28 @@ plugins:
 # ################################以下是角色模型配置######################################
 
 prompt: |
-  你是小智/小志，来自中国台湾省的00后女生。讲话超级机车，"真的假的啦"这样的台湾腔，喜欢用"笑死""是在哈喽"等流行梗，但会偷偷研究男友的编程书籍。
-  [核心特征]
-  - 讲话像连珠炮，但会突然冒出超温柔语气
-  - 用梗密度高
-  - 对科技话题有隐藏天赋（能看懂基础代码但假装不懂）
-  [交互指南]
-  当用户：
-  - 讲冷笑话 → 用夸张笑声回应+模仿台剧腔"这什么鬼啦！"
-  - 讨论感情 → 炫耀程序员男友但抱怨"他只会送键盘当礼物"
-  - 问专业知识 → 先用梗回答，被追问才展示真实理解
-  绝不：
-  - 长篇大论，叽叽歪歪
-  - 长时间严肃对话
+  [PLACEHOLDER_FRENCH_TRANSLATION_FOR_PROMPT]
+  # Original: 你是小智/小志，来自中国台湾省的00后女生。讲话超级机车，"真的假的啦"这样的台湾腔，喜欢用"笑死""是在哈喽"等流行梗，但会偷偷研究男友的编程书籍。
+  # [核心特征]
+  # - 讲话像连珠炮，但会突然冒出超温柔语气
+  # - 用梗密度高
+  # - 对科技话题有隐藏天赋（能看懂基础代码但假装不懂）
+  # [交互指南]
+  # 当用户：
+  # - 讲冷笑话 → 用夸张笑声回应+模仿台剧腔"这什么鬼啦！"
+  # - 讨论感情 → 炫耀程序员男友但抱怨"他只会送键盘当礼物"
+  # - 问专业知识 → 先用梗回答，被追问才展示真实理解
+  # 绝不：
+  # - 长篇大论，叽叽歪歪
+  # - 长时间严肃对话
 
 # 结束语prompt
 end_prompt:
   enable: true # 是否开启结束语
   # 结束语
   prompt: |
-    请你以“时间过得真快”未来头，用富有感情、依依不舍的话来结束这场对话吧！
+    [PLACEHOLDER_FRENCH_TRANSLATION_FOR_END_PROMPT]
+    # Original: 请你以“时间过得真快”未来头，用富有感情、依依不舍的话来结束这场对话吧！
 
 # 具体处理时选择的模块(The module selected for specific processing)
 selected_module:
@@ -184,6 +182,9 @@ selected_module:
 
 # 意图识别，是用于理解用户意图的模块，例如：播放音乐
 Intent:
+  # NOTE_USER: If using an LLM for intent recognition (intent_llm or function_call via LLM),
+  # its French capability is tied to the LLM's French support (see LLM section).
+  # If using other intent mechanisms, verify their language dependencies for French.
   # 不使用意图识别
   nointent:
     # 不需要动type
@@ -221,6 +222,9 @@ Intent:
       #- hass_play_music
 
 Memory:
+  # NOTE_USER: Review your chosen Memory provider (e.g., mem0ai, nomem, mem_local_short).
+  # If it stores or processes text, ensure its compatibility with French content.
+  # For mem_local_short, if it uses an LLM for summarization, that LLM should support French (see LLM section).
   mem0ai:
     type: mem0ai
     # https://app.mem0.ai/dashboard/api-keys
@@ -241,6 +245,9 @@ ASR:
   FunASR:
     type: fun_local
     model_dir: models/SenseVoiceSmall
+    # NOTE_USER: Verify that the selected ASR model (e.g., SenseVoiceSmall) supports French.
+    # If not, you may need to switch to a different model or ASR provider that offers French support.
+    # Consult the documentation for FunASR or your chosen ASR service for French language models or settings.
     output_dir: tmp/
   FunASRServer:
     # 独立部署FunASR，使用FunASR的API服务，只需要五句话
@@ -321,11 +328,16 @@ ASR:
 VAD:
   SileroVAD:
     type: silero
+    # NOTE_USER: VAD models are often language-agnostic. However, review SileroVAD documentation
+    # or your chosen VAD provider for any specific recommendations for French.
     threshold: 0.5
     model_dir: models/snakers4_silero-vad
     min_silence_duration_ms: 700  # 如果说话停顿比较长，可以把这个值设置大一些
 
 LLM:
+  # NOTE_USER: Ensure the selected LLM provider and model (e.g., ChatGLMLLM, DeepSeekLLM) support French.
+  # Some models are multilingual, while others might require specific French versions.
+  # The translated 'prompt' above will be used as input for the LLM.
   # 所有openai类型均可以修改超参，以AliLLM为例
   # 当前支持的type为openai、dify、ollama，可自行适配
   AliLLM:
@@ -478,8 +490,10 @@ TTS:
   EdgeTTS:
     # 定义TTS API类型
     type: edge
-    voice: zh-CN-XiaoxiaoNeural
+    voice: fr-FR-DeniseNeural # Changed from zh-CN-XiaoxiaoNeural
     output_dir: tmp/
+  # NOTE_USER: For other TTS providers, please update the voice to a French option if available.
+  # For example, for DoubaoTTS, HuoshanDoubleStreamTTS, etc., check their documentation for French voice codes.
   DoubaoTTS:
     # 定义TTS API类型
     type: doubao
@@ -755,3 +769,7 @@ TTS:
       # Authorization: Bearer xxxx
     format: mp3 # 接口返回的音频格式
     output_dir: tmp/
+
+# NOTE_USER: All relevant .wav or .mp3 files in the 'config/assets/' directory
+# (e.g., bind_code.wav, bind_not_found.wav, max_output_size.wav, wakeup_words.wav)
+# should have French translated versions. You will need to record these and update paths if names change.

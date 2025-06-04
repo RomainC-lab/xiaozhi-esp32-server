@@ -1,4 +1,5 @@
 import json
+from core.i18n import get_text
 from core.handle.abortHandle import handleAbortMessage
 from core.handle.helloHandle import handleHelloMessage
 from core.handle.mcpHandle import handle_mcp_message
@@ -62,8 +63,8 @@ async def handleTextMessage(conn, message):
                         conn.client_is_speaking = False
                     elif is_wakeup_words:
                         # 上报纯文字数据（复用ASR上报功能，但不提供音频数据）
-                        enqueue_asr_report(conn, "嘿，你好呀", [])
-                        await startToChat(conn, "嘿，你好呀")
+                        enqueue_asr_report(conn, get_text("WAKEUP_GREETING"), [])
+                        await startToChat(conn, get_text("WAKEUP_GREETING"))
                     else:
                         # 上报纯文字数据（复用ASR上报功能，但不提供音频数据）
                         enqueue_asr_report(conn, original_text, [])
@@ -97,7 +98,7 @@ async def handleTextMessage(conn, message):
                         {
                             "type": "server",
                             "status": "error",
-                            "message": "服务器密钥验证失败",
+                            "message": get_text("SERVER_SECRET_VALIDATION_FAILED"),
                         }
                     )
                 )
@@ -112,7 +113,7 @@ async def handleTextMessage(conn, message):
                                 {
                                     "type": "server",
                                     "status": "error",
-                                    "message": "无法获取服务器实例",
+                                    "message": get_text("CANNOT_GET_SERVER_INSTANCE"),
                                     "content": {"action": "update_config"},
                                 }
                             )
@@ -125,7 +126,7 @@ async def handleTextMessage(conn, message):
                                 {
                                     "type": "server",
                                     "status": "error",
-                                    "message": "更新服务器配置失败",
+                                    "message": get_text("CONFIG_UPDATE_FAILED"),
                                     "content": {"action": "update_config"},
                                 }
                             )
@@ -138,19 +139,19 @@ async def handleTextMessage(conn, message):
                             {
                                 "type": "server",
                                 "status": "success",
-                                "message": "配置更新成功",
+                                "message": get_text("CONFIG_UPDATE_SUCCESS"),
                                 "content": {"action": "update_config"},
                             }
                         )
                     )
                 except Exception as e:
-                    conn.logger.bind(tag=TAG).error(f"更新配置失败: {str(e)}")
+                    conn.logger.bind(tag=TAG).error(get_text("CONFIG_UPDATE_FAILED_ERROR", error=str(e)))
                     await conn.websocket.send(
                         json.dumps(
                             {
                                 "type": "server",
                                 "status": "error",
-                                "message": f"更新配置失败: {str(e)}",
+                                "message": get_text("CONFIG_UPDATE_FAILED_ERROR", error=str(e)),
                                 "content": {"action": "update_config"},
                             }
                         )
